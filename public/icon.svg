@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MangaZen">
+  <defs>
+    <radialGradient id="bg-violet" cx="18%" cy="15%" r="85%">
+      <stop offset="0%" stop-color="#6630d0" />
+      <stop offset="55%" stop-color="#141129" />
+      <stop offset="100%" stop-color="#0a0a16" />
+    </radialGradient>
+    <radialGradient id="bg-cyan" cx="85%" cy="88%" r="65%">
+      <stop offset="0%" stop-color="#0ea5c6" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#0a0a16" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8b5cf6" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+    <linearGradient id="pages" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8f6ff" />
+      <stop offset="100%" stop-color="#ddd6fe" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg-violet)" />
+  <rect width="512" height="512" rx="112" fill="url(#bg-cyan)" />
+  <circle cx="256" cy="256" r="168" fill="none" stroke="url(#ring)" stroke-width="14" />
+  <path d="M134 190 L244 214 L244 318 L134 294 Z" fill="url(#pages)" />
+  <path d="M378 190 L268 214 L268 318 L378 294 Z" fill="url(#pages)" />
+  <line x1="154" y1="244" x2="226" y2="258" stroke="#141129" stroke-width="8" stroke-linecap="round" />
+  <line x1="286" y1="264" x2="358" y2="250" stroke="#141129" stroke-width="8" stroke-linecap="round" />
+  <rect x="251" y="196" width="10" height="122" rx="5" fill="#ec4899" />
+</svg>

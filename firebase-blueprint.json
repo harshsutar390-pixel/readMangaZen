@@ -1,0 +1,313 @@
+{
+  "entities": {
+    "Manga": {
+      "title": "Manga",
+      "description": "Published or draft manga series metadata stored in Firestore; artwork assets live in Storage or bundled assets.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "synopsis": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "coverUrl": { "type": "string", "maxLength": 1000 },
+        "bannerUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["ongoing", "completed", "hiatus"] },
+        "ageRating": { "type": "string", "enum": ["all", "teen", "mature"] },
+        "language": { "type": "string", "maxLength": 32 },
+        "readingDirection": { "type": "string", "enum": ["rtl", "ltr"] },
+        "rating": { "type": "number" },
+        "chapterCount": { "type": "number" },
+        "views": { "type": "number" },
+        "published": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "year": { "type": "number" },
+        "genres": { "type": "array", "description": "Up to 10 genre names." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "author",
+        "synopsis",
+        "status",
+        "ageRating",
+        "language",
+        "readingDirection",
+        "published",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Metadata for an individual chapter inside a manga series.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "number": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "pageCount": { "type": "number" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "mangaId", "number", "title", "pageCount", "published", "createdAt", "updatedAt"]
+    },
+    "Genre": {
+      "title": "Genre",
+      "description": "Catalog genre tag managed by administrators.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "createdAt"]
+    },
+    "MangaRequest": {
+      "title": "MangaRequest",
+      "description": "Creator submission requesting publication review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "synopsis": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "language": { "type": "string", "maxLength": 32 },
+        "contactEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "ownershipConfirmed": { "type": "boolean" },
+        "proofNotes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "author", "synopsis", "language", "contactEmail", "ownershipConfirmed", "status", "createdAt", "updatedAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "User review report or copyright takedown ticket reviewed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["review_report", "takedown"] },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "kind", "targetId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "UserBan": {
+      "title": "UserBan",
+      "description": "Admin-managed account ban record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "bannedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reason", "bannedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "theme": { "type": "string", "enum": ["dark", "light", "sepia"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "theme", "createdAt", "updatedAt"]
+    },
+    "ReadingProgress": {
+      "title": "ReadingProgress",
+      "description": "Per-user reading position for a specific manga title.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "page": { "type": "number" },
+        "totalPages": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mangaId", "chapterId", "page", "totalPages", "updatedAt"]
+    },
+    "MyListItem": {
+      "title": "MyListItem",
+      "description": "A manga saved to a user's personal reading list.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mangaId", "createdAt"]
+    },
+    "ReadChapter": {
+      "title": "ReadChapter",
+      "description": "Tracks an individual chapter read by a specific user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "readAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "mangaId", "chapterId", "readAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A saved page bookmark inside a chapter belonging to a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "page": { "type": "number" },
+        "label": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "mangaId", "chapterId", "page", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-assigned administrator marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "One 1-5 star rating per user per manga series.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stars": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "mangaId", "stars", "updatedAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "User-submitted manga review with optional spoiler blur.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mangaId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "number" },
+        "body": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "spoiler": { "type": "boolean" },
+        "helpfulCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "mangaId", "authorName", "rating", "body", "spoiler", "helpfulCount", "createdAt", "updatedAt"]
+    },
+    "HelpfulVote": {
+      "title": "HelpfulVote",
+      "description": "Tracks one helpful vote per user per review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reviewId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reviewId", "createdAt"]
+    },
+    "DeletedManga": {
+      "title": "DeletedManga",
+      "description": "Tombstone record for a permanently deleted built-in starter manga series.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deletedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "deletedAt"]
+    }
+  },
+  "firestore": {
+    "/mangas/{mangaId}": {
+      "schema": { "$ref": "#/entities/Manga" },
+      "description": "Catalog of manga series; publicly readable when published == true, admin writable."
+    },
+    "/mangas/{mangaId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Chapters under a manga series; gated by parent manga published state."
+    },
+    "/mangas/{mangaId}/ratings/{userId}": {
+      "schema": { "$ref": "#/entities/Rating" },
+      "description": "Per-user 1-5 star ratings for a manga series."
+    },
+    "/mangas/{mangaId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Community reviews for a manga series with spoiler flag and helpful count."
+    },
+    "/mangas/{mangaId}/reviews/{reviewId}/votes/{userId}": {
+      "schema": { "$ref": "#/entities/HelpfulVote" },
+      "description": "One helpful vote per user per review."
+    },
+    "/genres/{genreId}": {
+      "schema": { "$ref": "#/entities/Genre" },
+      "description": "Publicly readable list of platform genres managed only by admins."
+    },
+    "/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/MangaRequest" },
+      "description": "User manga publishing requests; visible to owner and admins, reviewed by admins."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Review reports and takedown tickets managed by admins."
+    },
+    "/bans/{userId}": {
+      "schema": { "$ref": "#/entities/UserBan" },
+      "description": "Admin-managed user ban records."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile containing private PII such as email."
+    },
+    "/users/{userId}/progress/{mangaId}": {
+      "schema": { "$ref": "#/entities/ReadingProgress" },
+      "description": "Owner-only reading progress records per manga."
+    },
+    "/users/{userId}/list/{mangaId}": {
+      "schema": { "$ref": "#/entities/MyListItem" },
+      "description": "Owner-only saved manga list entries."
+    },
+    "/users/{userId}/read_chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ReadChapter" },
+      "description": "Owner-only chapters marked as read for each user."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Owner-only page bookmarks within manga chapters."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed admin role registry; client writes forbidden."
+    },
+    "/deleted_mangas/{mangaId}": {
+      "schema": { "$ref": "#/entities/DeletedManga" },
+      "description": "Publicly readable tombstones for permanently deleted built-in starter manga; admin-only create and delete."
+    }
+  }
+}

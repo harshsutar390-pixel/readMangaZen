@@ -1,0 +1,6 @@
+{
+  "name": "MangaZen",
+  "description": "A serene, glassmorphic manga reading platform combining OTT-style discovery with a realistic Kindle-style page-flip reader.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

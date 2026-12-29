@@ -1,0 +1,58 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'clipheramedia@gmail.com' ||
+          firestore.exists(/databases/ai-studio-19c55813-762f-4715-8e9f-fa912e306df7/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isSafeImage() {
+      return request.resource != null &&
+        request.resource.size < 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(webp|jpeg|png)');
+    }
+
+    function isSafeRequestFile(fileName) {
+      return request.resource != null &&
+        request.resource.size < 15 * 1024 * 1024 &&
+        (
+          request.resource.contentType.matches('image/(webp|jpeg|png)|application/(pdf|zip|x-zip-compressed|x-cbz)') ||
+          (
+            request.resource.contentType == 'application/octet-stream' &&
+            fileName.matches('.*\\.(cbz|zip|pdf)$')
+          )
+        );
+    }
+
+    // Published manga covers and chapter WebP pages are publicly readable.
+    // Only verified admins can upload or delete manga artwork.
+    match /mangas/{mangaId}/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isVerifiedAdmin() && isSafeImage();
+      allow delete: if isVerifiedAdmin();
+    }
+
+    // User-submitted manga request samples (size & type limited, private to owner/admin)
+    match /requests/{userId}/{fileName} {
+      allow read: if isVerifiedAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow create, update: if isSignedIn() &&
+        request.auth.uid == userId &&
+        request.auth.token.email_verified == true &&
+        isSafeRequestFile(fileName);
+      allow delete: if isVerifiedAdmin() || (isSignedIn() && request.auth.uid == userId);
+    }
+
+    // Default deny everything else
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
