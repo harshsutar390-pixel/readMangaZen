@@ -324,6 +324,9 @@ export const MangaDetailView: React.FC<MangaDetailViewProps> = ({
             <img
               src={manga.bannerUrl}
               alt={`${manga.title} banner`}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover opacity-50"
             />
