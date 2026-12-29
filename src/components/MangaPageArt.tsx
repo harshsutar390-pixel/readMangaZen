@@ -147,6 +147,7 @@ export const MangaPageArt: React.FC<MangaPageArtProps> = ({
         <img
           src={page.imageUrl}
           alt={`${seriesTitle} Chapter ${chapterNumber} cover splash`}
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           className={`h-full w-full ${page.panel.narration ? 'object-cover' : 'object-contain'}`}
