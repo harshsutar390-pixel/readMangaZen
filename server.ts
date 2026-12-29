@@ -317,7 +317,7 @@ app.disable('x-powered-by');
     res.json({ ok: true });
   });
 
-if (isProd) {
+if (isProd && !isVercel) {
   const distDir = path.resolve(__dirname, 'dist');
   if (fs.existsSync(distDir)) {
     app.use(express.static(distDir));
