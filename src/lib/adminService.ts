@@ -231,22 +231,62 @@ export async function uploadWebPPage(
   }
 }
 
+async function optimizeImageToWebP(
+  file: File,
+  maxWidth: number,
+  quality: number
+): Promise<{ blob: Blob; contentType: string }> {
+  const fallbackType =
+    file.type && ['image/webp', 'image/png', 'image/jpeg'].includes(file.type)
+      ? file.type
+      : 'image/webp';
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('decode failed'));
+      el.src = objectUrl;
+    });
+    const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
+    const width = Math.max(1, Math.round(img.naturalWidth * scale));
+    const height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return { blob: file, contentType: fallbackType };
+    ctx.drawImage(img, 0, 0, width, height);
+    const webpBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', quality)
+    );
+    canvas.width = 0;
+    canvas.height = 0;
+    if (webpBlob && (webpBlob.size < file.size || scale < 1)) {
+      return { blob: webpBlob, contentType: 'image/webp' };
+    }
+    return { blob: file, contentType: fallbackType };
+  } catch {
+    return { blob: file, contentType: fallbackType };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export async function uploadCoverImage(mangaId: string, file: File): Promise<string> {
-  const contentType = file.type && ['image/webp', 'image/png', 'image/jpeg'].includes(file.type)
-    ? file.type
-    : 'image/webp';
+  const { blob, contentType } = await optimizeImageToWebP(file, 720, 0.8);
 
   const preferImgbb = await isImgbbConfigured();
   const canUseFirebase = preferImgbb ? false : await isFirebaseStorageAvailable();
   if (preferImgbb || !canUseFirebase) {
-    return uploadToServerFallback(file, contentType, {
+    return uploadToServerFallback(blob, contentType, {
       kind: 'cover',
       mangaId,
     });
   }
 
   const storageRef = ref(storage, `mangas/${mangaId}/cover_${Date.now()}.webp`);
-  const task = uploadBytesResumable(storageRef, file, { contentType });
+  const task = uploadBytesResumable(storageRef, blob, { contentType });
   try {
     return await new Promise<string>((resolve, reject) => {
       task.on(
@@ -266,7 +306,7 @@ export async function uploadCoverImage(mangaId: string, file: File): Promise<str
     const code = (err as { code?: string })?.code || '';
     if (code === 'storage/unknown' || code === 'storage/bucket-not-found') {
       cachedStorageAvailable = false;
-      return uploadToServerFallback(file, contentType, {
+      return uploadToServerFallback(blob, contentType, {
         kind: 'cover',
         mangaId,
       });
@@ -276,21 +316,19 @@ export async function uploadCoverImage(mangaId: string, file: File): Promise<str
 }
 
 export async function uploadBannerImage(mangaId: string, file: File): Promise<string> {
-  const contentType = file.type && ['image/webp', 'image/png', 'image/jpeg'].includes(file.type)
-    ? file.type
-    : 'image/webp';
+  const { blob, contentType } = await optimizeImageToWebP(file, 1600, 0.82);
 
   const preferImgbb = await isImgbbConfigured();
   const canUseFirebase = preferImgbb ? false : await isFirebaseStorageAvailable();
   if (preferImgbb || !canUseFirebase) {
-    return uploadToServerFallback(file, contentType, {
+    return uploadToServerFallback(blob, contentType, {
       kind: 'banner',
       mangaId,
     });
   }
 
   const storageRef = ref(storage, `mangas/${mangaId}/banner_${Date.now()}.webp`);
-  const task = uploadBytesResumable(storageRef, file, { contentType });
+  const task = uploadBytesResumable(storageRef, blob, { contentType });
   try {
     return await new Promise<string>((resolve, reject) => {
       task.on(
