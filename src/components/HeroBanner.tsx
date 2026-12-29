@@ -47,6 +47,23 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
     return () => window.clearInterval(id);
   }, [safeItems.length, paused, reduceMotion]);
 
+  // Preload adjacent hero slide banners so carousel transitions appear instant
+  useEffect(() => {
+    if (safeItems.length <= 1) return;
+    const neighbors = [
+      safeItems[(safeIndex + 1) % safeItems.length],
+      safeItems[(safeIndex - 1 + safeItems.length) % safeItems.length],
+    ];
+    neighbors.forEach((item) => {
+      if (item?.bannerUrl && !failedBanners[item.bannerUrl]) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        img.src = item.bannerUrl;
+      }
+    });
+  }, [safeItems, safeIndex, failedBanners]);
+
   if (!current) return null;
 
   const inList = myList.includes(current.id);
@@ -77,6 +94,9 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               <img
                 src={current.bannerUrl}
                 alt={`${current.title} featured artwork`}
+                loading="eager"
+                decoding="async"
+                fetchPriority={safeIndex === 0 ? 'high' : 'auto'}
                 referrerPolicy="no-referrer"
                 onError={() => {
                   const url = current.bannerUrl;
