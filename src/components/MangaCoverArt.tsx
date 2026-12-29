@@ -101,6 +101,7 @@ export const MangaCoverArt: React.FC<MangaCoverArtProps> = ({
   showTitleOverlay = false,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const { from, via, to, ink, motif } = manga.accentPalette;
 
   const hasValidImage = Boolean(manga.coverUrl) && !imgFailed;
@@ -108,15 +109,29 @@ export const MangaCoverArt: React.FC<MangaCoverArtProps> = ({
   if (hasValidImage) {
     return (
       <div className={`relative overflow-hidden bg-[var(--bg-subtle)] ${className}`}>
+        {!loaded && (
+          <div
+            className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-br from-white/5 via-white/10 to-white/5"
+            aria-hidden="true"
+          />
+        )}
         <img
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth > 0 && !loaded) {
+              setLoaded(true);
+            }
+          }}
           src={manga.coverUrl}
           alt={`${manga.title} cover art`}
           loading={priority ? 'eager' : 'lazy'}
           decoding="async"
           fetchPriority={priority ? 'high' : 'auto'}
           referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
           onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className={`h-full w-full object-cover transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.04] ${
+            loaded ? 'opacity-100' : 'opacity-0'
+          }`}
         />
         {showTitleOverlay && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-3 pt-10">
