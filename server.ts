@@ -3,7 +3,6 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,9 +12,12 @@ dotenv.config({ path: path.resolve(__dirname, '.env.local') });
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 const PORT = Number(process.env.PORT || 3000);
-const isProd = process.env.NODE_ENV === 'production';
+const isVercel = Boolean(process.env.VERCEL);
+const isProd = process.env.NODE_ENV === 'production' || isVercel;
 
-const UPLOADS_ROOT = path.resolve(__dirname, 'uploads');
+const UPLOADS_ROOT = isVercel
+  ? path.join('/tmp', 'uploads')
+  : path.resolve(__dirname, 'uploads');
 const FIREBASE_CONFIG_PATH = path.resolve(__dirname, 'firebase-applet-config.json');
 
 interface FirebaseClientConfig {
@@ -183,12 +185,18 @@ async function uploadBufferToImgbb(
   }
 }
 
-async function startServer(): Promise<void> {
-  fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
+function ensureUploadsRoot(): void {
+  try {
+    fs.mkdirSync(UPLOADS_ROOT, { recursive: true });
+  } catch {
+    // Ignore on read-only serverless filesystems (production uses ImgBB)
+  }
+}
 
-  const app = express();
+const app = express();
+ensureUploadsRoot();
 
-  app.disable('x-powered-by');
+app.disable('x-powered-by');
 
   // Serve uploaded manga covers & chapter WebP pages safely
   app.use(
@@ -309,7 +317,20 @@ async function startServer(): Promise<void> {
     res.json({ ok: true });
   });
 
+if (isProd) {
+  const distDir = path.resolve(__dirname, 'dist');
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+}
+
+async function startServer(): Promise<void> {
   if (!isProd) {
+    // Dynamic import keeps vite/rolldown out of production & serverless runtimes
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
@@ -340,12 +361,6 @@ async function startServer(): Promise<void> {
       }
     });
     app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
@@ -354,4 +369,8 @@ async function startServer(): Promise<void> {
   });
 }
 
-void startServer();
+if (!isVercel) {
+  void startServer();
+}
+
+export default app;
